@@ -1,0 +1,24 @@
+{
+  "name": "Connection Analyser",
+  "short_name": "Connections",
+  "description": "Find the right people in your LinkedIn network by company, role and seniority, then message or email them. Your data stays on your device.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F1217",
+  "theme_color": "#0F1217",
+  "categories": ["productivity", "business", "social"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "file", "accept": ["application/zip", "application/x-zip-compressed", ".zip", "text/csv", ".csv"] }] }
+  }
+}
