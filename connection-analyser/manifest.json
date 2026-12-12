@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Connection Analyser",
   "version": "3.4.1",
-  "description": "Analyse your LinkedIn Connections.csv export and message people: opens their LinkedIn message box with your personalised text typed in. You click Send.",
+  "description": "Analyse LinkedIn connections and open message boxes with personalised text ready to send.",
   "permissions": [
     "storage",
     "unlimitedStorage",
