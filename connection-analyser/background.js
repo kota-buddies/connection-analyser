@@ -104,6 +104,9 @@ chrome.downloads.onCreated.addListener(async (item) => {
   const { caExpect, caExpectInfo } = await chrome.storage.session.get(['caExpect', 'caExpectInfo']).catch(() => ({}));
   const info = caExpectInfo || {};
   if (!caExpect || Date.now() > caExpect) return;
+  // Only a download that comes from LinkedIn (its own page or its servers) can be the archive; never touch any other download.
+  const fromLinkedIn = [item.url, item.finalUrl, item.referrer].some(u => /^(blob:)?https:\/\/([a-z0-9-]+\.)*(linkedin|licdn)\.com([\/:]|$)/i.test(u || ''));
+  if (!fromLinkedIn) return;
   const url = item.finalUrl || item.url || '';
   await chrome.storage.session.set({ caDlId: item.id }).catch(() => { });
   if (/^blob:|^data:/.test(url)) return; // finished in downloads.onChanged / watchdog

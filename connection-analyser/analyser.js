@@ -472,15 +472,6 @@ async function useText(text, name) {
   setSync(syncedLabel(), 'ok'); mode('dash');
   load(list, 'Loaded <b>' + esc(name) + '</b>: ' + fmt(list.length) + ' connections. Kept only on this computer.');
 }
-// Read the archive straight from Downloads (works when "Allow access to file URLs" is on for the extension)
-function autoRead(path) {
-  const url = 'file://' + (path.startsWith('/') ? '' : '/') + path.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace(/^\/([A-Za-z])%3A/, '/$1:');
-  const xhr = new XMLHttpRequest();
-  try { xhr.open('GET', url); xhr.responseType = 'arraybuffer'; } catch (e) { return; }
-  xhr.onload = () => { if (!xhr.response || !xhr.response.byteLength) return; csvFromZip(xhr.response).then(t => useText(t, 'Connections.csv (from ' + path.split(/[\\/]/).pop() + ')')).then(() => toast('Loaded your archive from Downloads.')).catch(() => { }); };
-  xhr.onerror = () => { };
-  try { xhr.send(); } catch (e) { }
-}
 function readFile(f) {
   if (!f) return;
   if (/\.zip$/i.test(f.name) || /zip/.test(f.type)) {
@@ -529,7 +520,7 @@ function renderSync() {
   if (st === 'pending') { set(['done', 'done', 'now']); pct = 60; title = 'LinkedIn is preparing your archive'; text = (X.note === 'fast-checked' ? 'We opened the archive LinkedIn has ready: it has your profile and invitations but not your connections yet. Those come in the larger archive. ' : X.note === 'fast' ? 'LinkedIn has sent the quick part (profile, invitations). Your connections come in the larger archive. ' : 'This usually takes 10 minutes and can take up to 24 hours. ') + 'It keeps checking every 5 minutes, even with this page closed.'; }
   if (st === 'loading') { set(['done', 'done', 'done', 'now']); pct = 90; title = 'Loading your connections'; }
   if (st === 'done') { set(['done', 'done', 'done', 'done']); pct = 100; icon = 'ok'; title = (all.length ? fmt(all.length) + ' connections' : 'Connections') + ' loaded'; text = 'Synced ' + hm(X.doneAt || X.at) + '.'; act = 'Sync again'; }
-  if (st === 'downloaded') { set(['done', 'done', 'done', 'bad']); pct = 90; icon = 'warn'; const fn = (X.file || '').split(/[\\/]/).pop(); title = 'One click left: pick the archive'; text = 'LinkedIn saved your archive to your Downloads folder' + (fn ? ' as ' + fn : '') + '. Click "Choose the downloaded ZIP" and pick it (no need to unzip). To skip this step next time, turn on "Allow access to file URLs" for this extension in chrome://extensions.'; act = 'Choose the downloaded ZIP'; }
+  if (st === 'downloaded') { set(['done', 'done', 'done', 'bad']); pct = 90; icon = 'warn'; const fn = (X.file || '').split(/[\\/]/).pop(); title = 'One click left: pick the archive'; text = 'LinkedIn saved your archive to your Downloads folder' + (fn ? ' as ' + fn : '') + '. Click "Choose the downloaded ZIP" and pick it (no need to unzip), or drop it onto this page.'; act = 'Choose the downloaded ZIP'; }
   if (st === 'needs-login') { set(['bad']); pct = 12; icon = 'warn'; title = 'LinkedIn needs you for a moment'; text = (X.error || 'LinkedIn wants you to sign in or confirm.') + ' Open LinkedIn, do that, and this page carries on by itself.'; act = 'Open LinkedIn'; }
   if (st === 'error') { set(['bad']); pct = 12; icon = 'warn'; title = 'Could not reach your export'; text = (X.error || (stale ? 'The last sync did not finish.' : 'Something went wrong.')) + ' Make sure you are signed in to LinkedIn in this Chrome, then try again.'; act = 'Try again'; }
   if (X.checking) foot = hasData ? 'Looking for a newer archive in the background…' : 'Checking LinkedIn now…'; else if (X.lastCheck) foot = 'Last checked ' + ago(X.lastCheck) + (st === 'pending' ? ' · next check within 5 min' : '');
@@ -578,7 +569,6 @@ chrome.storage.onChanged.addListener((ch, area) => {
   }
   if (ch.caExport && ch.caExport.newValue) {
     X = ch.caExport.newValue;
-    if (X.state === 'downloaded' && X.file && X.file !== (ch.caExport.oldValue || {}).file) autoRead(X.file);
     if (X.state === 'done' && !ch.csv) loadStored('Up to date.').then(ok => { if (ok) { mode('dash'); toast('Synced: your connections are up to date.'); } else renderSync(); });
     else renderSync();
   }
@@ -596,7 +586,6 @@ chrome.storage.onChanged.addListener((ch, area) => {
   ENR = s.enr || {}; HEAD = s.headlines || {}; PER = s.perPage || 100; $('per').value = String(PER);
   X = s.caExport || {}; RD = s.caRead || {}; DAY = { day: s.day || '', n: s.n || 0 };
   drawTplEditor(); drawRoleTpl(); drawReader();
-  if (X.state === 'downloaded' && X.file) autoRead(X.file);
   if (await loadStored().catch(() => false)) { mode('dash'); if (X.state === 'pending') renderSync(); return; }
   // No data yet: open on the data page and start pulling automatically
   mode('sync'); renderSync();

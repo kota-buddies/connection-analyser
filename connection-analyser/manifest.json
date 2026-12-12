@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Connection Analyser",
-  "version": "3.4.1",
+  "version": "3.4.2",
   "description": "Analyse LinkedIn connections and open message boxes with personalised text ready to send.",
   "permissions": [
     "storage",
@@ -32,7 +32,8 @@
     },
     {
       "matches": [
-        "https://www.linkedin.com/*"
+        "https://www.linkedin.com/in/*",
+        "https://www.linkedin.com/messaging/*"
       ],
       "js": [
         "fill.js"
@@ -41,11 +42,20 @@
     },
     {
       "matches": [
-        "https://www.linkedin.com/*"
+        "https://www.linkedin.com/mypreferences/d/download-my-data*"
       ],
       "js": [
         "zip.js",
-        "export.js",
+        "export.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.linkedin.com/mynetwork/invite-connect/connections/*"
+      ],
+      "js": [
+        "zip.js",
         "connections.js"
       ],
       "run_at": "document_idle"
@@ -57,8 +67,6 @@
     "128": "icons/icon128.png"
   },
   "host_permissions": [
-    "https://*.linkedin.com/*",
-    "https://*.licdn.com/*",
-    "file:///*"
+    "https://www.linkedin.com/*"
   ]
 }
