@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Connection Analyzer",
-  "version": "3.11.0",
+  "name": "Connection Analyzer for LinkedIn",
+  "version": "3.11.1",
   "description": "See who is really in your LinkedIn network: companies, roles and seniority in clear charts. Free, private, no sign-up.",
   "permissions": [
     "storage",
