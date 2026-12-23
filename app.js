@@ -462,7 +462,7 @@ $('forgetAll').onclick = async () => {
 function friendlyError(msg) {
   msg = String(msg || '');
   if (/No Connections\.csv/i.test(msg)) {
-    if (/manifest\.json|analyser|background\.js|app\.js|index\.html/i.test(msg)) return 'This ZIP is the Connection Analyser app itself, not your LinkedIn data. Open the ZIP that LinkedIn emailed you; its name starts with "Basic_LinkedInDataExport" or "Complete_LinkedInDataExport".';
+    if (/manifest\.json|analyser|background\.js|app\.js|index\.html/i.test(msg)) return 'This ZIP is the Connection Analyzer app itself, not your LinkedIn data. Open the ZIP that LinkedIn emailed you; its name starts with "Basic_LinkedInDataExport" or "Complete_LinkedInDataExport".';
     return 'This ZIP has no connections list. When you request your data on LinkedIn, tick "Connections", then open the ZIP LinkedIn emails you.';
   }
   if (/First Name|Last Name|does not look like/i.test(msg)) return 'This file is not LinkedIn\'s connections list. Open the ZIP LinkedIn emailed you, or the Connections.csv inside it.';
@@ -551,7 +551,7 @@ async function takeShared() {
 
 /* ================= start ================= */
 (async () => {
-  try { $('ver').textContent = 'Connection Analyser web app ' + chrome.runtime.getManifest().version + ' · your data stays on this device'; } catch (e) { }
+  try { $('ver').textContent = 'Connection Analyzer web app ' + chrome.runtime.getManifest().version + ' · your data stays on this device'; } catch (e) { }
   const s = await getS(['tpls', 'tplSel', 'roleTpl', 'catRoles', 'catSen', 'mergeRules', 'enr', 'headlines', 'perPage', 'mailApp']);
   if (Array.isArray(s.tpls) && s.tpls.length) { TPLS = s.tpls; tplSel = Math.min(s.tplSel || 0, TPLS.length - 1); }
   ROLE_TPL = s.roleTpl || {}; MAIL_APP = s.mailApp || (isPhone ? 'app' : 'gmail'); $('mailApp').value = MAIL_APP;

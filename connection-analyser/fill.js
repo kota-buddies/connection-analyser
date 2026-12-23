@@ -1,5 +1,5 @@
 // LinkedIn Message Helper (runs on linkedin.com from document_start)
-// The analyser saves {slug, msg} before opening a profile (LinkedIn strips anything added to the address).
+// The analyzer saves {slug, msg} before opening a profile (LinkedIn strips anything added to the address).
 // On that profile this opens the person's message box with your text filled in. It NEVER clicks Send.
 (() => {
   const KEY = '#ca-msg=';

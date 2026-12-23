@@ -1,4 +1,4 @@
-Fonts bundled with Connection Analyser
+Fonts bundled with Connection Analyzer
 ======================================
 Inter  - Copyright The Inter Project Authors (https://github.com/rsms/inter)
 Literata - Copyright The Literata Project Authors (https://github.com/googlefonts/literata)

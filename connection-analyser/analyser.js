@@ -9,21 +9,37 @@ const getS = (k) => new Promise(r => { try { chrome.storage.local.get(k, r); } c
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 4200); };
 
 /* ================= categories (editable in Settings) ================= */
-const DEF_ROLES = `Student / intern: intern, internship, student, trainee, fresher, graduate, undergrad, aspiring
-Investor / VC: investor, investors, venture*, vc, angel, angel investor, venture capital, private equity, fund manager, general partner
-Founder / executive: founder, co-founder, cofounder, ceo, cto, cfo, coo, cio, chief, president, owner, managing director, partner, vp, vice president
-HR / recruiting: recruit*, talent, hr, human resources, people ops, hiring
-Data / AI: data, machine learning, ml, ai, artificial intelligence, analytics, scientist, kaggle, deep learning, nlp, computer vision, llm, genai
-Engineering: engineer*, developer, sde, software, devops, architect, programmer, full stack, fullstack, backend, frontend, sre, qa, tester
-Product / design: product, design*, ux, ui
-Sales / marketing: sales, marketing, business development, bd, account manager, account executive, growth, brand, seo
-Consulting / finance: consult*, finance, financial, investment, bank*, analyst, audit*, accountant
-Research / academia: professor, researcher, research, phd, lecturer, postdoc`;
-const DEF_SEN = `Student / intern: intern, internship, student, trainee, fresher, undergrad
-Founder / C-level: founder, co-founder, cofounder, ceo, cto, cfo, coo, cio, chief, president, owner
-VP / director / head: vp, vice president, director, head
-Manager / lead: manager, lead, principal, staff, mgr
-Senior: senior, sr, iii, ii`;
+// Checked top to bottom, first match wins; a group may appear twice (clear cases first, vaguer words later)
+const DEF_ROLES = `Intern: intern, interns, internship, student, trainee, fresher, undergrad, undergraduate, aspiring, apprentice
+Investor: investor, investors, venture*, vc, angel, venture capital, private equity, fund manager, general partner
+Founder: founder, co-founder, cofounder, owner, entrepreneur, proprietor
+Executive: ceo, cto, cfo, coo, cio, cpo, chief, president, managing director, managing partner, chairman, chairperson, board member, board of directors
+HR: recruit*, talent, hr, hrbp, human resource, human resources, people ops, people operations, people partner, hiring, staffing, sourcer, learning and development
+Product: product manage*, product owner, product lead, product leader, head of product, director of product, product strategy, product analyst, pm
+Design: product design*, designer, ux, ui
+Education: professor, researcher, lecturer, postdoc*, post-doc*, phd, doctoral, teacher, faculty, scholar, tutor, instructor, educator, education, academic, academics, chancellor, research assistant, research associate, research fellow, teaching
+Legal: lawyer, attorney, advocate, legal
+Sales: sales, marketing, marketer, business development, bd, account manager, account executive, account director, strategic account*, partnerships, pre-sales, presales, seo, copywriter, brand*, growth, gtm, advertising
+Data & AI: data, machine learning, ml, ai, a.i., artificial intelligence, analytics, scientist, kaggle, deep learning, nlp, computer vision, llm, genai, agentic, business intelligence, bi, power bi, powerbi, tableau, statistician
+Engineering: engineer*, developer, sde, sdet, swe, technical staff, senior member technical, software, devops, architect, programmer, full stack, fullstack, backend, frontend, sre, qa, tester, testing, quality analyst, quality assurance, technical, tech lead, technology, technologist, cloud, cyber*, security analyst, network*, salesforce, sap, servicenow, system administrator, systems administrator, it support, robotics, technician
+Operations: project*, program manager, programme manager, program management, operations, operational, scrum*, delivery, supply chain, logistics, procurement, process associate, process executive, process specialist, pmo, transformation, change management, customer success, customer support, customer service, customer experience, support, administrator, coordinator, office
+Finance: finance, financial, investment, bank*, audit*, account*, tax, risk, equity, equities, credit, treasury, actuar*, insurance, wealth, trader, trading, dealer
+Consulting: consult*, analyst, strategy, strategist, advisory, advisor
+Product: product
+Design: design, creative
+Education: research, training, trainer, counselor, counsellor, coach, mentor
+Content: writer, editor, editorial, journalist, content, communications, media, blogger, author, translator
+Legal: counsel, compliance
+Healthcare: doctor, physician, medical, clinical, pharma*, nurse, health*, physiotherapist
+Management: manager, director, head, vp, vice president, lead, leader, principal, partner, team lead, associate, executive, officer, specialist, assistant, management`;
+const DEF_SEN = `Intern: intern, interns, internship, student, undergrad, undergraduate, aspiring
+Founder: founder, co-founder, cofounder, owner, entrepreneur, proprietor
+Executive: ceo, cto, cfo, coo, cio, cpo, chief, president, managing director, managing partner, chairman, chairperson
+Director: vp, vice president, director, head, partner, general manager
+Junior: associate software engineer, associate engineer, associate developer, associate data scientist, associate data analyst, associate data engineer, associate analyst, junior, trainee, fresher, graduate, apprentice, entry level
+Manager: manager, lead, leader, supervisor
+Senior: senior, sr, ii, iii, iv, v, staff, principal, architect, expert, professor
+Junior: i, assistant`;
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function parseCats(text) {
   return String(text || '').split('\n').map(l => l.trim()).filter(l => l.includes(':')).map(l => {
@@ -58,7 +74,9 @@ ernst & young* = EY
 ey* = EY
 kpmg* = KPMG
 wipro* = Wipro
-hcl* = HCLTech
+hcl = HCLTech
+hcl tech* = HCLTech
+hcltech* = HCLTech
 cognizant* = Cognizant
 capgemini* = Capgemini
 flipkart* = Flipkart
@@ -78,7 +96,7 @@ function parseMerge(text) {
   }).filter(Boolean);
 }
 let mergeText = '', MERGE_USER = [], MERGE_BUILTIN = parseMerge(BUILTIN_MERGE);
-const SUFFIX = /[\s,]+(inc|llc|ltd|limited|pvt|private|corp|corporation|co|gmbh|plc|llp|s\.?a|ag|bv|pte)\.?$/i;
+const SUFFIX = /(?:\s*&)?[\s,]+(inc|llc|ltd|limited|pvt|private|corp|corporation|co|gmbh|plc|llp|s\.?a|ag|bv|pte)\.?$/i;
 function normCo(n) { let s = String(n || '').replace(/\s+/g, ' ').trim().replace(/[.,;:\s]+$/, ''); let prev; do { prev = s; s = s.replace(SUFFIX, '').trim(); } while (s !== prev); return s; }
 function canonCo(raw) {
   const n = normCo(raw); if (!n) return '';
@@ -87,12 +105,106 @@ function canonCo(raw) {
   return n;
 }
 
+/* ================= job title clean-up ================= */
+// One spelling per title ("SDE-2", "Software Dev Engineer 2" → "Software Engineer II"; the level is then shown as seniority, see noLevel). Only what is shown and grouped changes: the saved file keeps the original.
+const WORDS = {}; // the usual way to write a word, whatever its case in the file
+('AI ML HR IT UI UX QA BI CEO CTO CFO COO CIO CMO CPO CHRO CISO CRM ERP SEO SAP AWS GCP SQL NLP LLM API SRE ETL VLSI ASIC RTL RPA GIS PMO SDET USA UK MBA CA R&D DevOps MLOps LLMOps DevSecOps FinTech EdTech GenAI SaaS IoT iOS macOS '
+  + 'JavaScript TypeScript PhD PowerBI .NET').split(' ').forEach(w => { WORDS[w.toLowerCase()] = w; });
+const SMALL = /^(of|and|the|for|in|at|to|with|on|a|an|by|de|del|la|en|et|y|da|do|e)$/i;
+const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
+const TITLE_RULES = [
+  [/[’']\s?\d\d\b/g, ''], [/\s*\(IC\s?-?\d\)/gi, ''], [/\bpostdoc\b/gi, 'Postdoc'],
+  [/^SSE\b/g, 'Senior Software Engineer'], [/^ASE\b/g, 'Associate Software Engineer'], [/^SE\b/g, 'Software Engineer'], [/\ba-?sde\b/gi, 'Associate Software Engineer'],
+  [/\bsoftware dev(?:elopment|eloper)?\.?\s+engineer\b(?!\s+in\s+test)/gi, 'Software Engineer'], [/\bs[dw]e(?=[\s-]*[1-5]?\b)/gi, 'Software Engineer '], [/\bsoftware developer\b/gi, 'Software Engineer'],
+  [/\bDGM\b/g, 'Deputy General Manager'], [/\bAGM\b/g, 'Assistant General Manager'], [/\bTPM\b/g, 'Technical Program Manager'], [/\bBDE\b/g, 'Business Development Executive'], [/^PM\b/g, 'Product Manager'], [/\bdev$/i, 'Developer'],
+  [/\bsr\b\.?\s*/gi, 'Senior '], [/\bjr\b\.?\s*/gi, 'Junior '], [/\bmgr\b\.?/gi, 'Manager'], [/\basst\b\.?\s*/gi, 'Assistant '], [/\bengg?r\b\.?/gi, 'Engineer'],
+  [/\bsvp\b/gi, 'Senior Vice President'], [/\bavp\b/gi, 'Assistant Vice President'], [/\bevp\b/gi, 'Executive Vice President'], [/\bvp\b/gi, 'Vice President'], [/\bvice[\s-]+president\b/gi, 'Vice President'],
+  [/\bchief executive officer\b(\s*\(ceo\))?/gi, 'CEO'], [/\bchief technology officer\b(\s*\(cto\))?/gi, 'CTO'], [/\bchief financial officer\b(\s*\(cfo\))?/gi, 'CFO'], [/\bchief operating officer\b(\s*\(coo\))?/gi, 'COO'],
+  [/^GET\b/g, 'Graduate Engineer Trainee'], [/\bMTS\b/g, 'Member of Technical Staff'], [/\bHRBP\b/g, 'HR Business Partner'], [/\bBIE\b/g, 'Business Intelligence Engineer'], [/\bFDE\b/g, 'Forward Deployed Engineer'],
+  [/\bgen(erative)?[\s-]*(ai|artificial intelligence)\b/gi, 'GenAI'], [/\bartificial intelligence\b/gi, 'AI'],
+  [/\bco[\s-]*founder\b/gi, 'Co-Founder'], [/\bfull[\s-]*stack\b/gi, 'Full Stack'], [/\bfront[\s-]+end\b/gi, 'Frontend'], [/\bback[\s-]+end\b/gi, 'Backend'], [/\bdev[\s-]+ops\b/gi, 'DevOps'],
+  [/\b((?:Co-)?Founder)\s*(?:[,|/&+-]|\band\b)?\s*(CEO|CTO|COO|CFO)\b/gi, '$1 & $2'],
+  [/\b(CEO|CTO|COO|CFO)\s*(?:[,|/&+-]|\band\b)?\s*((?:Co-)?Founder)\b/gi, '$2 & $1'],
+  // "Engineer 2", "Engineer-2", "Engineer - II" → "Engineer II"
+  [/\b(engineer|developer|scientist|analyst|consultant|designer|manager|architect|programmer|tester|specialist|associate|recruiter|staff)[\s,–-]*\(?\s*([1-5]|i{1,3}|iv|v|ll|lll)\)?(?![\w.+%-])/gi, (m, w, n) => w + ' ' + (ROMAN[n] || n.replace(/l/gi, 'I').toUpperCase())]
+];
+const titleCache = new Map();
+function cleanTitle(raw, company) {
+  let s = String(raw || ''); if (!s.trim()) return '';
+  const key = s + '\n' + (company || ''); if (titleCache.has(key)) return titleCache.get(key);
+  s = s.normalize('NFKC').replace(/[\p{Extended_Pictographic}\u200b-\u200f\ufe0f]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const at = company && s.match(/^(.+?)\s*(?:\bat\b|@)\s*(.+)$/i); // "Data Scientist at Google" when the company is Google
+  if (at && canonCo(at[2]).toLowerCase() === company.toLowerCase()) s = at[1];
+  for (const [re, to] of TITLE_RULES) s = s.replace(re, to);
+  s = s.replace(/^[\s|,;:/&–—•·*-]+|[\s|,;:/&–—•·*-]+$/g, '').replace(/\s+/g, ' ');
+  const letters = s.replace(/[^A-Za-z]/g, ''), shout = letters.length > 5 && letters === letters.toUpperCase(); // ALL CAPS
+  s = s.split(/([\s/(),|&-]+)/).map((w, i) => {
+    if (!/[A-Za-z]/.test(w)) return w;
+    const k = w.toLowerCase(); if (WORDS[k]) return WORDS[k];
+    if (i > 0 && SMALL.test(w)) return k;
+    if (/^(ii|iii|iv)$/i.test(w)) return w.toUpperCase();
+    return w === k ? w[0].toUpperCase() + w.slice(1) : shout && w.length > 3 ? w[0] + k.slice(1) : w;
+  }).join('');
+  titleCache.set(key, s); return s;
+}
+// The level moves out of the title and into seniority: "Software Engineer II" → "Software Engineer", Senior
+const noLevel = t => t.replace(/([A-Za-z)])\s+(?:I{1,3}|IV|V)(?=$|[\s,/(|&–-])/g, '$1').trim();
+// Words that mislead the keyword rules below: a Vice President is not a President, a Product Owner does not own the company
+const MISLEADING = [
+  [/\b(?:assistant vice president|avp)\b/gi, 'Manager'], // a mid-level grade in banks and IT, not an executive
+  [/\bvice[\s-]+president\b/gi, 'VP'], [/\bfounder[’'`]?s?[’'`]?\s+office\b/gi, 'Strategy'], [/\b(?:office of (?:the )?|(?:assistant|advisor|adviser) to (?:the )?)(ceo|cto|cfo|coo|president|founder|chairman)\b/gi, 'Assistant'], [/\bchief of staff\b/gi, 'Head'],
+  [/\b(product|process|service|system|data|platform|application|project)\s+owner\b/gi, '$1'], [/\b(business|people|talent|hr|client|technology|channel|delivery|recruitment|recruiting|acquisition|finance)\s+partner\b/gi, '$1'],
+  [/\bmember of (?:the )?technical staff\b/gi, 'Engineer'], [/\bmember technical staff\b/gi, 'Engineer']
+];
+const forRules = t => MISLEADING.reduce((s, [re, to]) => s.replace(re, to), t);
+
 /* ================= headlines & enrichment ================= */
 const slugOf = u => { const m = String(u || '').match(/linkedin\.com\/in\/([^/?#\s"]+)/i); return m ? decodeURIComponent(m[1]).toLowerCase().replace(/\/$/, '') : ''; };
-function parseHeadline(h) {
-  const s = String(h || '').split(/\s[|•·]\s|\s\|\s*|\s\|/)[0].trim();
-  const m = s.match(/^(.*?)\s+(?:at|@)\s*(.+)$/i) || s.match(/^(.*?)\s*@\s*(.+)$/);
-  return m ? { position: m[1].trim(), company: m[2].replace(/[,(].*$/, '').trim() } : { position: s, company: '' };
+// A headline is free text: "3x Top Voice | Data Scientist @ Zoho | Ex-Google | IIT". Find the part that is the current job.
+const SPLIT = /\s*(?:\|+|[•·●▪◆｜¦]|\s(?:l{1,2}|\/)\s(?=\s*[A-Z])|\/\/|\s[–—]\s)\s*/;
+const JOB = /\b(?:engineer|developer|programmer|scientist|analyst|architect|manager|lead|leader|director|head|(?:co-?)?founder|founding|ceo|cto|cfo|coo|cio|cpo|chro|ciso|president|vp|avp|svp|consultant|associate\d?|specialist|officer|principal|partner|intern|trainee|apprentice|student|undergrad(?:uate)?|professor|lecturer|teacher|faculty|researcher|scholar|postdoc|recruiter|designer|executive|administrator|admin|coordinator|advis[eo]r|counsell?or|counsel|trainer|instructor|sde[\s-]?\d?|sdet|swe|mts|fde|bie|hrbp|member of (?:the )?technical staff|writer|copywriter|editor|marketer|strategist|tester|owner|accountant|auditor|investor|attorney|lawyer|advocate|doctor|physician|nurse|representative|evangelist|negotiator|dealer|trader|assistant|fellow|technician|supervisor|generalist|buyer|statistician|pm|dgm|agm|gm|tpm|bde|dev|sourcer|graduate engineer trainee|chairman|expert|practitioner|professional)s?\b/i;
+const WEAK = /\b(?:mentor|speaker|creator|author|ambassador|influencer|enthusiast|coach|blogger|youtuber|volunteer|entrepreneur|technologist|freelancer?|builder)\b/i;
+const PAST = /^\W*(?:ex|former(?:ly)?|prev(?:ious(?:ly)?)?|past|worked|alum(?:ni|nus|na)?|attended)\b/i;
+const NOTJOB = /\b(?:certified|certifications?|certificate|winner|finalist|semi-finalist|hackathon|award(?:ed|ee)?|top voice|rank(?:ed)?|seeking|looking for|open to|open for|hiring for|helping|i help|i build|i talk|world[’']?s top|top \d+%?|passionate about|patents?|followers|scholarship|gold medalist|joiner|yoe|(?:\d\+?\s*)years?)\b/i;
+const SCHOOL = /\b(?:university|college|institute of|school|iit|iiit|nit|iim|bits|vit|srm|kiit|mit|stanford|nyu|cmu|b\.?\s?tech|m\.?\s?tech|btech|mtech|b\.?e\.?|b\.?sc|m\.?sc|msc|mscs|bca|mca|mba|pgdm|b\.?com|bcom|cse|undergrad(?:uate)?|master[’']?s?|bachelor[’']?s?|ph\.?\s?d)\b/i;
+const TOOLS = /^(?:aws|amazon web services|sap|salesforce|oracle|azure|microsoft azure|google cloud|gcp|snowflake|databricks|tableau|linkedin|github|docker|python|java|sql|react|servicenow|power bi)$/i;
+const LEGAL = /\b(?:inc|llc|ltd|limited|pvt|corp|corporation|gmbh|plc|llp)\b\.?\s*$/i;
+const PICTO = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u200b-\u200f\ufe0f\u20e3]/gu;
+const isKnownCo = (t, known) => !TOOLS.test(t) && !JOB.test(t) && t.length < 45 && (LEGAL.test(t) || known.has(canonCo(t).toLowerCase()));
+// "Data Analyst graduating from …", "AI Engineer working on …": only the job itself
+const cut = t => t.replace(/(\w{3,})[\s,]+(?:working|exploring|building|speciali[sz]\w*|focus(?:ed|ing)|graduating|transforming|driving|helping|leading|leveraging|who|with|passionate)\b.*$/i, '$1').trim();
+function splitAt(seg) { // "Data Scientist at Google, India" → title and company
+  seg = seg.replace(/^GET\b/, 'Graduate Engineer Trainee');
+  const m = seg.match(/^(.*?)(?:\s+at\s+|\s*@\s*)+(.+)$/i); if (!m) return { position: cut(seg), company: '' };
+  const co = m[2].split(/\s*(?:[,(\[;|]|\s[-–]\s|\s&\s(?=[A-Z][\w]*(?:ing|er)\b)|\bex-|\bformerly\b)/i)[0].replace(/^[@\s]+/, '');
+  return { position: cut(m[1]), company: co.replace(/[’']\d\d\b.*$/, '').replace(/[\s&+|-]+$/, '').trim() };
+}
+const NO_CO = new Set(Object.values(MERGE_BUILTIN).map(([, to]) => to.toLowerCase()));
+const headCache = new Map();
+// position: the current job title ('' if the headline has none), company, about: the rest that is not about former jobs
+function parseHeadline(h, known) {
+  known = known || NO_CO;
+  const key = String(h || '') + '\n' + known.size; if (headCache.has(key)) return headCache.get(key);
+  const segs = String(h || '').normalize('NFKC').replace(PICTO, ' | ').replace(/([|,(]\s*|\s)(ex|former|formerly|previously|prev)\b(?=[\s:.-]*[@A-Z])/g, ' | $2').split(SPLIT)
+    .map(x => x.replace(/^[\s"'“”,;:.#&+*)\]–—-]+|[\s"“”,;:&+*(\[–—-]+$/g, '').replace(/\s+/g, ' ')).filter(x => /[\p{L}]{2}/u.test(x));
+  const now = segs.filter(x => !PAST.test(x));
+  const score = x => { const { position, company } = splitAt(x);
+    if (/^i\s/i.test(x) || (NOTJOB.test(x) && !(company && JOB.test(position)))) return 0;
+    if (JOB.test(position) && position.length < 90) return 4;
+    if (company && !SCHOOL.test(x) && position && position.length < 60 && !/[’']\d\d\b|^building$/i.test(position)) return 3;
+    return WEAK.test(position) ? 1 : 0; };
+  let best = -1, top = 0; now.forEach((x, i) => { const n = score(x); if (n > top) { top = n; best = i; } });
+  let position = '', company = '';
+  if (best >= 0) {
+    ({ position, company } = splitAt(now[best]));
+    const m = !company && position.match(/^(.+?)(?:\s+[-–]\s+|,\s+)([^,–-]+)$/); // "SDE 2 - Goldman Sachs"
+    if (m && JOB.test(m[1]) && (isKnownCo(m[2], known) || (/\b(?:university|college|institute)\b/i.test(m[2]) && !JOB.test(m[2])))) { position = m[1]; company = m[2]; }
+    if (!company) { const c = now.slice(best + 1, best + 3).find(x => isKnownCo(x, known)); if (c) company = c; } // "Manager, Risk | Barclays"
+  }
+  const about = now.filter((x, i) => i !== best).join(' | ');
+  const student = !position && (/\b(?:pursuing|student|undergrad\w*|candidate)\b/i.test(about) || (SCHOOL.test(about) && /(?:@|[’'`]\s?(?:2[7-9]|3\d)\b|\b20(?:2[7-9]|3\d)\b)/.test(about)));
+  const yrs = Math.max(0, ...[...String(h || '').matchAll(/\b(\d{1,2})\s*\+?\s*(?:years?|yrs?|yoe)\b/gi)].map(m => +m[1]));
+  const out = { position, company, about, student, years: yrs }; headCache.set(key, out); return out;
 }
 let ENR = {}, HEAD = {};
 
@@ -132,20 +244,37 @@ function fromCSV(text) {
 }
 
 /* ================= people ================= */
+// Role: the title decides; a title that only gives a rank ("Associate", "Manager") or none at all is settled by the rest of the headline.
+// Seniority: only the title counts, plus "12+ years" in a headline whose title gives no level.
+const RANK_ONLY = 'Management', MID = 'Mid-level';
+function groupOf(position, rawTitle, ph) {
+  if (!position && !ph.about) return { role: 'Not stated', sen: 'Not stated' };
+  const rule = forRules(position) + ' | ' + forRules(rawTitle); // your own keywords can match either spelling
+  let role = position ? classify(rule, ROLES, 'Other') : ph.student ? ROLES[0][0] : 'Other';
+  if (role === 'Other' || role === RANK_ONLY) { // a plain rank: what is it a manager or associate of?
+    const r = ph.about ? classify(forRules(ph.about), ROLES.filter(x => x[0] !== RANK_ONLY && !/^(intern|founder|executive|investor)/i.test(x[0])), '') : ''; if (r) role = r; }
+  let sen = position ? classify(rule, SEN, MID) : ph.student ? SEN[0][0] : 'Not stated';
+  if (sen === MID && ph.years >= 8) sen = (SEN.find(x => /^senior/i.test(x[0])) || [MID])[0];
+  return { role, sen };
+}
 let RAW = [], all = [], view = [], BASE = null, isSample = false;
 const NOFILT = () => ({ co: [], role: [], sen: [], year: [], q: '', em: false });
 let filt = NOFILT(), sortK = 'date', sortDir = -1, page = 0, PER = 100;
 function build() {
-  const caseMap = new Map();
+  const caseMap = new Map(), seenCo = new Map();
+  for (const p of RAW) { // companies named by two or more people are recognized in other people's headlines too
+    const hl = HEAD[slugOf(p.url)], k = canonCo(p.company || (hl && parseHeadline(hl).company) || '').toLowerCase(); if (k.length > 1) seenCo.set(k, (seenCo.get(k) || 0) + 1);
+  }
+  const known = new Set(NO_CO); for (const [k, n] of seenCo) if (n > 1) known.add(k);
   const people = RAW.map(p => {
     const slug = slugOf(p.url), e = (slug && ENR[slug]) || {}, hl = slug && HEAD[slug];
-    const ph = hl ? parseHeadline(hl) : { position: '', company: '' };
-    const position = p.position || e.position || ph.position || '';
+    const ph = parseHeadline(hl || '', known);
     const rawCo = p.company || e.company || ph.company || '';
-    const co = canonCo(rawCo);
+    const co = canonCo(rawCo), rawTitle = p.position || e.position || ph.position || '', full = cleanTitle(rawTitle, co), position = noLevel(full);
+    const { role, sen } = groupOf(full, rawTitle, ph);
     if (co) { const k = co.toLowerCase(); const m = caseMap.get(k) || new Map(); m.set(co, (m.get(co) || 0) + 1); caseMap.set(k, m); }
-    return { ...p, slug, position, company: co, email: p.email || e.email || '', headline: hl || '', filled: !p.company && !!co,
-      role: classify(position, ROLES, 'Other'), sen: classify(position, SEN, 'Individual contributor'), year: p.date ? p.date.getFullYear() : null,
+    return { ...p, slug, position, rawTitle, company: co, email: p.email || e.email || '', headline: hl || '', filled: !p.company && !!co,
+      role, sen, year: p.date ? p.date.getFullYear() : null,
       isNew: !!(BASE && slug && !BASE.has(slug)) };
   });
   const best = new Map(); for (const [k, m] of caseMap) best.set(k, [...m].sort((a, b) => b[1] - a[1])[0][0]);
@@ -273,7 +402,7 @@ const mailHref = (p) => {
 function filtered(skip) {
   const q = filt.q.toLowerCase(), on = k => k !== skip && filt[k].length;
   return all.filter(p => (!on('co') || filt.co.includes(p.company || 'Not stated')) && (!on('role') || filt.role.includes(p.role)) && (!on('sen') || filt.sen.includes(p.sen)) && (!on('year') || filt.year.includes(String(p.year)))
-    && (!filt.em || okEmail(p.email)) && (!filt.nw || p.isNew) && (!q || (p.name + ' ' + p.company + ' ' + p.position + ' ' + p.headline).toLowerCase().includes(q)));
+    && (!filt.em || okEmail(p.email)) && (!filt.nw || p.isNew) && (!q || (p.name + ' ' + p.company + ' ' + p.position + ' ' + p.rawTitle + ' ' + p.headline).toLowerCase().includes(q)));
 }
 function render() {
   const base = filtered();
@@ -291,7 +420,7 @@ function render() {
     const i = all.indexOf(p);
     return '<div class="grid tr"><div class="who"><div class="av" style="background:' + avc(p.name) + '">' + esc(ini(p.name)) + '</div><div style="min-width:0"><div class="nm">'
       + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' : esc(p.name))  + '</div>'
-      + '<div class="sub" title="' + esc(p.headline || p.position) + '">' + esc(p.position || p.headline || '') + '</div>'
+      + '<div class="sub" title="' + esc(p.headline || p.rawTitle) + '">' + esc(p.position || p.headline || '') + '</div>'
       + (okEmail(p.email) ? '<a class="eml" target="_blank" rel="noopener" href="' + esc(mailHref(p)) + '">' + esc(p.email) + '</a>' : '') + '</div></div>'
       + '<span>' + esc(p.company) + '</span><span class="mut">' + esc(p.role === 'Not stated' ? '' : p.role) + '</span><span class="mut">' + esc(p.position || p.headline ? p.sen : '') + '</span><span class="dt">' + (p.date ? p.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '') + '</span>'
       + '<span class="actn">' + (okEmail(p.email) ? '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(mailHref(p)) + '" title="Email ' + esc(p.email) + '">' + IC.mail + 'Email</a>' : '')
@@ -379,12 +508,11 @@ $('tplDel').onclick = () => {
   tplSel = 0; saveTpls(); drawTplEditor(); drawRoleTpl(); toast('Template deleted.');
 };
 function drawRoleTpl() {
-  const names = ROLES.map(r => r[0]).concat(['Other']);
+  const names = [...new Set(ROLES.map(r => r[0]))].concat(['Other']);
   $('roleTpl').innerHTML = names.map(n => '<label for="rt-' + esc(n) + '">' + esc(n) + '</label><select id="rt-' + esc(n) + '" data-role="' + esc(n) + '"><option value="">Default template</option>' + TPLS.map((t, i) => '<option value="' + i + '"' + (ROLE_TPL[n] === i ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('') + '</select>').join('');
   $('roleTpl').querySelectorAll('select').forEach(s => s.onchange = () => { if (s.value === '') delete ROLE_TPL[s.dataset.role]; else ROLE_TPL[s.dataset.role] = +s.value; saveTpls(); });
 }
 $('mailApp').onchange = e => { MAIL_APP = e.target.value; store({ mailApp: MAIL_APP }); render(); toast('Email buttons now open ' + e.target.selectedOptions[0].text.replace(/ \(.*/, '') + '.'); };
-$('autoSync').onchange = e => { store({ autoSync: e.target.checked }); toast(e.target.checked ? 'It will check LinkedIn for a new export every week.' : 'Weekly check turned off.'); };
 $('catSave').onclick = () => {
   const r = parseCats($('catRoles').value), s = parseCats($('catSen').value);
   if (!r.length) { toast('Role families need at least one line like "Data / AI: data, ml".'); return; }
@@ -440,21 +568,22 @@ $('enrFile').onchange = e => {
   rd.readAsText(f);
 };
 $('enrClear').onclick = () => { if (!confirm('Remove all companies, titles and headlines you added? Your connections stay.')) return; ENR = {}; HEAD = {}; store({ enr: {}, headlines: {} }); build(); toast('Added data removed.'); };
-// headline reader (runs on your Connections page, see connections.js)
+// reading your Connections page (see connections.js)
 let RD = {};
-function drawReader() {
-  const total = RD.total || RAW.length || 0, n = Object.keys(HEAD).length;
-  $('rdBar').style.width = total ? Math.min(100, n / total * 100) + '%' : '0';
-  $('rdText').textContent = RD.active ? 'Reading… ' + fmt(n) + (total ? ' of ' + fmt(total) : '') + ' headlines saved. Keep the LinkedIn tab open; you can use other tabs meanwhile.' : n ? fmt(n) + (total ? ' of ' + fmt(total) : '') + ' headlines saved' + (RD.done ? ' (finished).' : '. Press Start to continue where it stopped.') : 'Not started.';
-  $('rdStart').disabled = !!RD.active; $('rdStop').disabled = !RD.active;
-  $('rdStart').textContent = n && !RD.done ? 'Continue reading headlines' : 'Start reading headlines';
+const STALE = 200000; // no sign of life for this long: the LinkedIn window is gone (hidden pages may only wake once a minute)
+const reading = () => !!RD.active && (RD.needs === 'login' || Date.now() - (RD.at || 0) < STALE);
+const unfinished = () => !!RD.at && !RD.done && !!(RD.seen || RD.reached);
+async function startReading() {
+  const resume = unfinished();
+  if (!resume && (!hasData || isSample) && !confirm('No connections are loaded yet, so this will read everyone: roughly 10 minutes per 1,000 connections, in a minimized LinkedIn window. LinkedIn does not allow automated reading and can limit or close accounts for it, and a long read is riskier.\n\nIf you have a Connections.csv, press Cancel and open it first. Then only new people are read.\n\nRead everyone?')) return;
+  RD = { active: true, at: Date.now(), total: resume ? RD.total || 0 : 0, seen: 0, added: 0, reached: resume ? RD.reached || RD.seen : 0 }; await store({ caRead: RD });
+  tell('ca-read-start', { resume });
+  mode('sync');
 }
-$('rdStart').onclick = async () => {
-  RD = { active: true, at: Date.now(), total: RD.total || 0 }; await store({ caRead: RD });
-  try { chrome.runtime.sendMessage({ type: 'ca-read-start' }); } catch (e) { }
-  drawReader(); toast('Opened your Connections page. Leave it open; headlines appear here as they are read.');
-};
-$('rdStop').onclick = async () => { RD = Object.assign({}, RD, { active: false }); await store({ caRead: RD }); drawReader(); toast('Stopped. Press Continue any time to carry on.'); };
+const hasOlder = () => !!(BASE && BASE.size); // an update stops early, so time left for everyone would mislead
+const tell = (type, more) => { try { chrome.runtime.sendMessage(Object.assign({ type }, more)); } catch (e) { } };
+async function stopReading() { RD = Object.assign({}, RD, { active: false }); await store({ caRead: RD }); renderSync(); toast('Stopped. What was read is saved.'); }
+
 $('forgetAll').onclick = async () => {
   if (!confirm('Erase everything this extension saved: connections, added companies and headlines, templates, views and settings?')) return;
   await new Promise(r => chrome.storage.local.clear(r)); location.reload();
@@ -464,10 +593,9 @@ $('forgetAll').onclick = async () => {
 function fileError(msg) { $('src').innerHTML = '<b>Could not read that file.</b> ' + esc(msg); toast('Could not read that file: ' + msg); if (document.body.classList.contains('mode-sync')) $('svFoot').textContent = 'That file did not work: ' + msg; }
 async function useText(text, name) {
   const list = fromCSV(text); if (!list.length) throw new Error('No connections found in this file.');
-  const fromArchive = X.state === 'downloaded' && /LinkedInDataExport|Connections\.csv \(from/i.test(name);
-  await saveConnections(text, fromArchive ? 'Connections.csv (LinkedIn export)' : name);
-  if (X.state === 'downloaded' || X.state === 'loading') await store({ caExport: Object.assign({}, X, { state: 'done', doneAt: Date.now(), checking: false, error: '', at: Date.now() }) });
-  lastSync = Date.now(); lastSrc = fromArchive ? 'linkedin' : 'file'; hasData = true; isSample = false;
+  await saveConnections(text, name);
+  tell('ca-read-cancel'); await new Promise(r => chrome.storage.local.remove(['caRead', 'caKnown'], r)); RD = {}; // a new list: an unfinished read of the old one no longer applies
+  lastSync = Date.now(); lastSrc = 'file'; hasData = true; isSample = false;
   const s = await getS(['baseline']); BASE = Array.isArray(s.baseline) ? new Set(s.baseline) : null;
   setSync(syncedLabel(), 'ok'); mode('dash');
   load(list, 'Loaded <b>' + esc(name) + '</b>: ' + fmt(list.length) + ' connections. Kept only on this computer.');
@@ -494,57 +622,65 @@ const IC2 = {
   ok: '<svg viewBox="0 0 24 24" stroke="#5FD69E"><path d="M5 12l4 4 10-10"/></svg>',
   warn: '<svg viewBox="0 0 24 24" stroke="#F2C96B"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>'
 };
-let lastSync = 0, lastSrc = 'linkedin', X = {}, hasData = false;
+let lastSync = 0, lastSrc = 'linkedin', hasData = false;
 const hm = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-const ago = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
-const syncedLabel = () => isSample ? 'Sample data · fictional people' : (lastSync ? (lastSrc === 'file' ? 'Loaded from file · ' : 'Synced from LinkedIn · ') + hm(lastSync) : 'Synced');
-function setSync(text, kind) { $('pull').textContent = hasData ? 'Sync now' : 'Get from LinkedIn'; const s = $('sync'); s.className = 'pill' + (kind ? ' ' + kind : ''); s.innerHTML = '<i></i>' + esc(text); }
+const syncedLabel = () => isSample ? 'Sample data · fictional people' : (lastSync ? (lastSrc === 'file' ? 'Loaded from file · ' : 'Read from LinkedIn · ') + hm(lastSync) : 'Synced');
+function setSync(text, kind) { const s = $('sync'); s.className = 'pill' + (kind ? ' ' + kind : ''); s.innerHTML = '<i></i>' + esc(text); }
 function mode(m) {
   document.body.classList.toggle('mode-sync', m === 'sync'); document.body.classList.toggle('mode-set', m === 'set');
   $('tabDash').classList.toggle('on', m === 'dash'); $('tabSync').classList.toggle('on', m === 'sync'); $('tabSet').classList.toggle('on', m === 'set');
-  if (m === 'sync') renderSync(); if (m === 'set') { drawSettings(); drawReader(); }
+  if (m === 'sync') renderSync(); if (m === 'set') { drawSettings(); }
   if (m !== 'dash' && $('dr').classList.contains('on')) $('drClose').onclick();
 }
-function sync() { try { chrome.runtime.sendMessage({ type: 'ca-sync' }); } catch (e) { } }
 function renderSync() {
-  const stale = Date.now() - (X.at || 0) > 180000;
-  let st = X.state || (X.checking ? 'checking' : 'start');
-  if (stale && (st === 'loading' || st === 'requesting' || st === 'checking')) st = hasData ? 'start' : 'error';
-  if (stale && X.checking) X = Object.assign({}, X, { checking: false });
-  const steps = ['s1', 's2', 's3', 's4'], set = (arr) => steps.forEach((id, i) => { $(id).className = arr[i] || ''; });
-  let title = 'Getting your connections', text = 'Using your LinkedIn login in Chrome. Nothing to do: this page updates by itself.', icon = 'wait', pct = 10, act = 'Check now', foot = '';
-  $('s2t').textContent = X.requested ? 'Requested ' + hm(X.requested) : 'Asks LinkedIn for your connections';
-  const fileOnly = hasData && (st === 'start' || (st === 'checking' && !X.state));
-  if (fileOnly) { set(['done', 'done', 'done', 'done']); pct = 100; icon = 'ok'; title = fmt(all.length) + ' connections loaded'; text = (isSample ? 'This is sample data.' : 'Loaded from a file' + (lastSync ? ' on ' + hm(lastSync) : '') + '.') + ' Click "Sync now" to fetch the latest from LinkedIn.'; act = 'Sync now'; }
-  else if (st === 'start' || st === 'checking' || st === 'requesting') { set(st === 'requesting' ? ['done', 'now'] : ['now']); pct = st === 'requesting' ? 30 : 12; }
-  if (st === 'pending') { set(['done', 'done', 'now']); pct = 60; title = 'LinkedIn is preparing your archive'; text = (X.note === 'fast-checked' ? 'We opened the archive LinkedIn has ready: it has your profile and invitations but not your connections yet. Those come in the larger archive. ' : X.note === 'fast' ? 'LinkedIn has sent the quick part (profile, invitations). Your connections come in the larger archive. ' : 'This usually takes 10 minutes and can take up to 24 hours. ') + 'It keeps checking every 5 minutes, even with this page closed.'; }
-  if (st === 'loading') { set(['done', 'done', 'done', 'now']); pct = 90; title = 'Loading your connections'; }
-  if (st === 'done') { set(['done', 'done', 'done', 'done']); pct = 100; icon = 'ok'; title = (all.length ? fmt(all.length) + ' connections' : 'Connections') + ' loaded'; text = 'Synced ' + hm(X.doneAt || X.at) + '.'; act = 'Sync again'; }
-  if (st === 'downloaded') { set(['done', 'done', 'done', 'bad']); pct = 90; icon = 'warn'; const fn = (X.file || '').split(/[\\/]/).pop(); title = 'One click left: pick the archive'; text = 'LinkedIn saved your archive to your Downloads folder' + (fn ? ' as ' + fn : '') + '. Click "Choose the downloaded ZIP" and pick it (no need to unzip), or drop it onto this page.'; act = 'Choose the downloaded ZIP'; }
-  if (st === 'needs-login') { set(['bad']); pct = 12; icon = 'warn'; title = 'LinkedIn needs you for a moment'; text = (X.error || 'LinkedIn wants you to sign in or confirm.') + ' Open LinkedIn, do that, and this page carries on by itself.'; act = 'Open LinkedIn'; }
-  if (st === 'error') { set(['bad']); pct = 12; icon = 'warn'; title = 'Could not reach your export'; text = (X.error || (stale ? 'The last sync did not finish.' : 'Something went wrong.')) + ' Make sure you are signed in to LinkedIn in this Chrome, then try again.'; act = 'Try again'; }
-  if (X.checking) foot = hasData ? 'Looking for a newer archive in the background…' : 'Checking LinkedIn now…'; else if (X.lastCheck) foot = 'Last checked ' + ago(X.lastCheck) + (st === 'pending' ? ' · next check within 5 min' : '');
+  const steps = ['s1', 's2', 's3'], set = arr => steps.forEach((id, i) => { $(id).className = arr[i] || ''; });
+  const real = hasData && !isSample, on = reading(), lost = !!RD.active && !on, n = Math.max(RD.seen || 0, RD.reached || 0); // everyone saved so far, also right after Continue
+  const count = fmt(n) + (RD.total ? ' of ' + fmt(RD.total) : '');
+  let title = 'Read your connections', icon = 'wait', pct = 0, act = 'Read from LinkedIn', foot = '';
+  let text = 'Open a Connections.csv first if you have one: then only people added since are read, which takes a few seconds. Without one, everyone has to be read from your LinkedIn Connections page, at roughly 10 minutes per 1,000 people.';
+  if (real) { set(['done', 'done', 'done']); pct = 100; icon = 'ok'; title = fmt(RAW.length) + ' connections loaded'; act = 'Update from LinkedIn'; text = (RD.done ? fmt(RD.added) + ' new in the last read. ' : '') + 'Updating reads your newest connections and stops when it reaches people you already have.'; }
+  const back = (RD.seen || 0) < (RD.reached || 0); // the window was closed, so the page has to be scrolled down again first
+  if (on) {
+    set(n ? ['done', 'now'] : ['now']); pct = RD.total ? Math.max(5, Math.min(95, n / RD.total * 100)) : 8; icon = RD.needs ? 'warn' : 'wait'; act = RD.needs ? 'Show the LinkedIn window' : 'Stop';
+    const mins = RD.pace && RD.total > n && !hasOlder() ? Math.ceil((RD.total - n) * RD.pace / 60000) : 0;
+    const left = mins ? ' About ' + (mins < 90 ? mins + ' min' : (mins / 60).toFixed(1) + ' hours') + ' left.' : '';
+    if (RD.needs === 'login') { title = 'LinkedIn needs you to sign in'; text = 'Sign in on the LinkedIn window and this carries on by itself.'; }
+    else if (RD.needs === 'view') { title = 'Paused: LinkedIn stopped loading'; text = 'Read ' + count + ' so far, all saved. Show the LinkedIn window for a moment and this carries on from the same place. You can minimize it again afterwards.'; }
+    else if (!n) { title = 'Opening your Connections page'; text = 'It opens in a window that minimizes itself. There is nothing to do over there.'; }
+    else if (back) { title = 'Picking up where you left off'; text = 'Your ' + fmt(RD.reached) + ' people are already saved. LinkedIn opens at the top of the list, so this is scrolling back down to your place: ' + fmt(RD.seen || 0) + ' of ' + fmt(RD.reached) + '.'; }
+    else { title = 'Reading your connections'; text = 'Read ' + count + ', ' + fmt(RD.added) + ' new.' + left + ' You can go anywhere and use other tabs; just do not close the minimized LinkedIn window.'; }
+  } else if (lost || RD.error || unfinished()) {
+    const got = Math.max(n, RD.reached || 0);
+    set(got ? ['done', 'bad'] : ['bad']); icon = 'warn'; pct = RD.total ? Math.min(95, got / RD.total * 100) : 10; act = got ? 'Continue' : 'Try again';
+    title = RD.error ? 'Reading did not finish' : lost ? 'The LinkedIn window stopped answering' : 'Reading stopped';
+    text = (RD.error ? RD.error + ' ' : '') + (got ? 'Read ' + fmt(got) + (RD.total ? ' of ' + fmt(RD.total) : '') + ', all saved. If the LinkedIn window is still open, Continue carries on from the same place. If it was closed, it first scrolls back down to your place.' : '');
+  }
+  if (!on && lastSync && real) foot = 'Last saved ' + hm(lastSync);
   $('svTitle').textContent = title; $('svText').textContent = text; $('svIcon').innerHTML = IC2[icon]; $('svIcon').className = 'svi' + (icon === 'wait' ? '' : ' ' + icon);
   $('svBar').style.width = pct + '%'; $('svFoot').textContent = foot; $('svAct').textContent = act;
-  $('svOpen').style.display = hasData ? '' : 'none'; $('svAct').className = hasData ? 'btn' : 'btn pri';
-  if (hasData) { setSync(syncedLabel(), isSample ? '' : 'ok'); return; }
-  if (st === 'pending') setSync('Waiting for LinkedIn · requested ' + new Date(X.requested || X.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), 'wait');
-  else if (st === 'needs-login' || st === 'error') setSync(st === 'error' ? 'Sync problem' : 'LinkedIn needs you', 'wait');
-  else if (X.checking) setSync('Checking LinkedIn…', 'wait');
+  $('svOpen').style.display = hasData ? '' : 'none'; $('svSample').style.display = real || on ? 'none' : ''; $('svAct').className = 'btn'; $('svFile').className = hasData || on ? 'btn' : 'btn pri';
+  $('svStop').style.display = on && RD.needs ? '' : 'none';
+  if (on) setSync(RD.needs ? 'LinkedIn needs you' : 'Reading · ' + count, 'wait');
+  else if (hasData) setSync(syncedLabel(), isSample ? '' : 'ok');
+  else setSync('No connections yet', '');
 }
-$('svAct').onclick = () => { if (X.state === 'downloaded') { $('file').click(); return; } if (X.state === 'needs-login') { try { chrome.runtime.sendMessage({ type: 'ca-show-linkedin' }); } catch (e) { } } else sync(); };
-$('pull').onclick = () => { mode('sync'); sync(); };
+$('svAct').onclick = () => !reading() ? startReading() : RD.needs ? tell('ca-read-show') : stopReading();
+$('svStop').onclick = stopReading;
+$('sync').onclick = () => mode('sync');
 $('tabSync').onclick = () => mode('sync');
 $('tabSet').onclick = () => mode('set');
-$('tabDash').onclick = () => { if (all.length) mode('dash'); else toast('No connections yet. Sync from LinkedIn, open a file, or preview with sample data.'); };
-$('svOpen').onclick = () => mode('dash');
+// real connections always win over the sample, also while they are still being read
+async function openDash() {
+  if (isSample || !hasData) { await loadStored().catch(() => false); renderSync(); }
+  if (all.length) mode('dash'); else toast('No connections yet. Read them from LinkedIn, open a file, or preview with sample data.'); };
+$('svOpen').onclick = $('tabDash').onclick = openDash;
 $('svSample').onclick = () => { showSample(); mode('dash'); };
 setInterval(() => { if (document.body.classList.contains('mode-sync')) renderSync(); }, 30000);
 const showSample = () => { isSample = true; hasData = true; BASE = null; setSync(syncedLabel(), ''); load(sample(), '<b>Sample data</b> (fictional people). Your own data replaces it as soon as it is loaded.'); };
 $('forget').onclick = async () => {
   if (!confirm('Forget the connections file? Templates, added companies and settings stay.')) return;
-  await new Promise(r => chrome.storage.local.remove(['csv', 'csvName', 'csvAt', 'caExport', 'baseline'], r));
-  hasData = false; X = {}; RAW = []; all = []; isSample = false; build(); mode('sync');
+  await new Promise(r => chrome.storage.local.remove(['csv', 'csvName', 'csvAt', 'caRead', 'caKnown', 'baseline'], r));
+  hasData = false; RD = {}; RAW = []; all = []; isSample = false; build(); mode('sync');
 };
 
 /* ================= storage events ================= */
@@ -555,40 +691,46 @@ async function loadStored(note) {
   if (!s.csv) return false;
   const list = fromCSV(s.csv);
   BASE = Array.isArray(s.baseline) ? new Set(s.baseline) : null;
-  hasData = true; isSample = false; lastSync = s.csvAt || Date.now(); lastSrc = /LinkedIn export/.test(s.csvName || '') ? 'linkedin' : 'file';
+  hasData = true; isSample = false; lastSync = s.csvAt || Date.now(); lastSrc = /LinkedIn export|read from LinkedIn/.test(s.csvName || '') ? 'linkedin' : 'file';
   setSync(syncedLabel(), 'ok');
   load(list, 'Loaded <b>' + esc(s.csvName || 'Connections.csv') + '</b> on ' + new Date(lastSync).toLocaleDateString('en-GB') + ': ' + fmt(list.length) + ' connections.' + (note ? ' ' + note : ''));
   return true;
 }
 chrome.storage.onChanged.addListener((ch, area) => {
   if (area !== 'local') return;
-  if (ch.headlines) { HEAD = ch.headlines.newValue || {}; drawReader(); rebuildSoon(); }
-  if (ch.caRead) { RD = ch.caRead.newValue || {}; drawReader(); }
-  if (ch.csv && ch.csv.newValue && /LinkedIn export/.test((ch.csvName && ch.csvName.newValue) || '')) {
-    loadStored().then(ok => { if (ok) { mode('dash'); toast('Your LinkedIn connections are loaded.'); } });
+  if (ch.headlines) { HEAD = ch.headlines.newValue || {}; rebuildSoon(); }
+  if (ch.csv && ch.csv.newValue && RD.at) { // saved by connections.js while reading: keep the current filters and page
+    getS(['baseline']).then(s => {
+      const list = fromCSV(ch.csv.newValue); if (!list.length) return;
+      BASE = Array.isArray(s.baseline) ? new Set(s.baseline) : null;
+      RAW = list; hasData = true; isSample = false; lastSync = Date.now(); lastSrc = 'linkedin';
+      $('src').innerHTML = '<b>Read from your LinkedIn Connections page</b>: ' + fmt(list.length) + ' connections. Kept only on this computer.';
+      build(); renderSync();
+    });
   }
-  if (ch.caExport && ch.caExport.newValue) {
-    X = ch.caExport.newValue;
-    if (X.state === 'done' && !ch.csv) loadStored('Up to date.').then(ok => { if (ok) { mode('dash'); toast('Synced: your connections are up to date.'); } else renderSync(); });
-    else renderSync();
+  if (ch.caRead) {
+    const was = RD; RD = ch.caRead.newValue || {}; renderSync();
+    if (was.active && !RD.active && RD.done) { mode('dash'); toast('Up to date: ' + fmt(RD.added) + ' new connections.'); }
   }
 });
 
 /* ================= start ================= */
 (async () => {
-  try { $('ver').textContent = 'Connection Analyser ' + chrome.runtime.getManifest().version + ' · data stays on this computer'; } catch (e) { }
-  const s = await getS(['tpls', 'tplSel', 'roleTpl', 'msgLimit', 'autoSync', 'catRoles', 'catSen', 'mergeRules', 'enr', 'headlines', 'perPage', 'mailApp', 'caExport', 'caRead', 'day', 'n']);
+  try { $('ver').textContent = 'Connection Analyzer ' + chrome.runtime.getManifest().version + ' · data stays on this computer'; } catch (e) { }
+  const s = await getS(['tpls', 'tplSel', 'roleTpl', 'msgLimit', 'catRoles', 'catSen', 'mergeRules', 'enr', 'headlines', 'perPage', 'mailApp', 'caRead', 'day', 'n']);
   if (Array.isArray(s.tpls) && s.tpls.length) { TPLS = s.tpls; tplSel = Math.min(s.tplSel || 0, TPLS.length - 1); }
-  ROLE_TPL = s.roleTpl || {}; MAIL_APP = s.mailApp || 'gmail'; $('mailApp').value = MAIL_APP; $('autoSync').checked = !!s.autoSync;
+  ROLE_TPL = s.roleTpl || {};
+  for (const [was, now] of Object.entries({ 'Student / intern': 'Intern', 'Investor / VC': 'Investor', 'Founder / executive': 'Founder', 'HR / recruiting': 'HR', 'Data / AI': 'Data & AI', 'Product / design': 'Product', 'Sales / marketing': 'Sales', 'Consulting / finance': 'Consulting', 'Research / academia': 'Education' })) // group names before 3.11
+    if (was in ROLE_TPL && !ROLES.some(r => r[0] === was)) { if (!(now in ROLE_TPL)) ROLE_TPL[now] = ROLE_TPL[was]; delete ROLE_TPL[was]; }
+ MAIL_APP = s.mailApp || 'gmail'; $('mailApp').value = MAIL_APP; 
   if (s.catRoles) { catRolesText = s.catRoles; ROLES = parseCats(s.catRoles); } if (s.catSen) { catSenText = s.catSen; SEN = parseCats(s.catSen); }
   $('catRoles').value = catRolesText; $('catSen').value = catSenText;
   mergeText = s.mergeRules || ''; MERGE_USER = parseMerge(mergeText); $('mergeRules').value = mergeText;
   ENR = s.enr || {}; HEAD = s.headlines || {}; PER = s.perPage || 100; $('per').value = String(PER);
-  X = s.caExport || {}; RD = s.caRead || {}; DAY = { day: s.day || '', n: s.n || 0 };
-  drawTplEditor(); drawRoleTpl(); drawReader();
-  if (await loadStored().catch(() => false)) { mode('dash'); if (X.state === 'pending') renderSync(); return; }
-  // No data yet: open on the data page and start pulling automatically
-  mode('sync'); renderSync();
-  if (X.state !== 'needs-login') sync();
+  RD = s.caRead || {}; DAY = { day: s.day || '', n: s.n || 0 };
+  drawTplEditor(); drawRoleTpl();
+  if (await loadStored().catch(() => false)) { mode(reading() ? 'sync' : 'dash'); return; }
+  // no data yet: explain; reading starts only when the button is pressed
+  mode('sync');
 })();
 }

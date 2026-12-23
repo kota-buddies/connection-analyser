@@ -1,5 +1,5 @@
-// Connection Analyser web app: offline support + receiving a shared ZIP (Android).
-const V = 'ca-v1.0.1';
+// Connection Analyzer web app: offline support + receiving a shared ZIP (Android).
+const V = 'ca-v1.0.2';
 const SHELL = ['./', 'index.html', 'app.js', 'zip.js', 'platform.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

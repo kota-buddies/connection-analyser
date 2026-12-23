@@ -1,4 +1,4 @@
-# Connection Analyser (web app)
+# Connection Analyzer (web app)
 
 Find the right people in your LinkedIn network. Filter your connections by company, role and seniority by tapping the charts, then message or email them. It works in any browser on a phone or a computer, and can be installed like an app.
 

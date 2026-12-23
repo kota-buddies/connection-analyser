@@ -1,4 +1,4 @@
-// Connection Analyser web app: a small stand-in for the Chrome extension APIs the app uses.
+// Connection Analyzer web app: a small stand-in for the Chrome extension APIs the app uses.
 // Everything is kept in this browser's IndexedDB (on this device only).
 (() => {
   const VERSION = '1.0.1';
