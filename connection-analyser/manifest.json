@@ -1,35 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "Connection Analyser",
-  "version": "3.4.2",
-  "description": "Analyse LinkedIn connections and open message boxes with personalised text ready to send.",
+  "name": "Connection Analyzer",
+  "version": "3.11.0",
+  "description": "See who is really in your LinkedIn network: companies, roles and seniority in clear charts. Free, private, no sign-up.",
   "permissions": [
     "storage",
-    "unlimitedStorage",
-    "alarms",
-    "downloads"
+    "unlimitedStorage"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Connection Analyser",
+    "default_title": "Connection Analyzer",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png"
     }
   },
   "content_scripts": [
-    {
-      "matches": [
-        "https://www.linkedin.com/mypreferences/*"
-      ],
-      "js": [
-        "hook.js"
-      ],
-      "run_at": "document_start",
-      "world": "MAIN"
-    },
     {
       "matches": [
         "https://www.linkedin.com/in/*",
@@ -42,20 +30,9 @@
     },
     {
       "matches": [
-        "https://www.linkedin.com/mypreferences/d/download-my-data*"
-      ],
-      "js": [
-        "zip.js",
-        "export.js"
-      ],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
         "https://www.linkedin.com/mynetwork/invite-connect/connections/*"
       ],
       "js": [
-        "zip.js",
         "connections.js"
       ],
       "run_at": "document_idle"

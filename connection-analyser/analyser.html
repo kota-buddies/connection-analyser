@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connection Analyser</title>
+<title>Connection Analyzer</title>
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
 :root{--bg:#0F1217;--top:#14171D;--card:#181C23;--panel:#171B22;--line:#272D37;--line2:#21262F;--hover:#1F2530;--field:#353D4A;--ink:#E7EEF9;--mut:#93A4C3;--dim:#6F81A3;--blue:#2F7BEA;--blue2:#7FB8FF;--bar:#2B5A9E;--green:#3ECF8E;--green2:#5FD69E;--bsoft:#132E57;--gsoft:#0F2A22;--car:#3ECF8E;--pru:#7FB8FF;--rule:#272D37}
@@ -186,13 +186,11 @@ body.mode-set .setv{display:flex}
 </head>
 <body>
 <header class="top">
-  <div class="brand"><div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="7" r="3"/><circle cx="18" cy="7" r="3"/><circle cx="12" cy="17" r="3"/><path d="M8.5 9l2.3 5.5M15.5 9l-2.3 5.5M9 7h6"/></svg></div>Connection Analyser</div>
+  <div class="brand"><div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="7" r="3"/><circle cx="18" cy="7" r="3"/><circle cx="12" cy="17" r="3"/><path d="M8.5 9l2.3 5.5M15.5 9l-2.3 5.5M9 7h6"/></svg></div>Connection Analyzer</div>
   <nav class="tabs" aria-label="Pages"><button type="button" id="tabDash">Analytics</button><button type="button" id="tabSync">Data &amp; sync</button><button type="button" id="tabSet">Settings</button></nav>
   <div class="acts drop" id="drop">
-    <span class="pill" id="sync" role="status"><i></i>Starting…</span>
-    <label class="btn" for="file">Open file</label>
+    <button type="button" class="pill" id="sync" title="Open Data &amp; sync"><i></i>Starting…</button>
     <input type="file" id="file" accept=".csv,.zip,text/csv,application/zip">
-    <button type="button" class="btn pri" id="pull">Get from LinkedIn</button>
   </div>
 </header>
 
@@ -200,20 +198,21 @@ body.mode-set .setv{display:flex}
   <section id="syncView" class="sv">
     <div class="svc card">
       <div class="svi" id="svIcon"></div>
-      <h1 id="svTitle">Getting your connections</h1>
-      <p class="mut" id="svText">Using your LinkedIn login in Chrome. Nothing to do: this page updates by itself.</p>
+      <h1 id="svTitle">Read your connections</h1>
+      <p class="mut" id="svText"></p>
       <ol class="steps" id="svSteps">
-        <li id="s1"><span class="dot"></span><div><b>Connect to LinkedIn</b><small id="s1t">Checking your data export</small></div></li>
-        <li id="s2"><span class="dot"></span><div><b>Archive requested</b><small id="s2t">Asks LinkedIn for your connections</small></div></li>
-        <li id="s3"><span class="dot"></span><div><b>LinkedIn prepares it</b><small id="s3t">Usually 10 minutes, up to 24 hours</small></div></li>
-        <li id="s4"><span class="dot"></span><div><b>Download and load</b><small id="s4t">Happens automatically</small></div></li>
+        <li id="s1"><span class="dot"></span><div><b>Open your Connections page</b><small>In a minimized window, with your LinkedIn login</small></div></li>
+        <li id="s2"><span class="dot"></span><div><b>Read people, newest first</b><small>Use other tabs as you like; just keep the minimized LinkedIn window open</small></div></li>
+        <li id="s3"><span class="dot"></span><div><b>Save on this computer</b><small>New people are added to the ones you have</small></div></li>
       </ol>
+      <div class="warnbox">LinkedIn does not allow automated reading of its pages and can limit or close accounts for it. This goes slowly on purpose, but that lowers the risk rather than removing it. A long first read is riskier than a short update.</div>
       <div class="bar2"><i id="svBar"></i></div>
       <div class="mut" style="font-size:13px" id="svFoot"></div>
       <div class="svb">
         <button type="button" class="btn pri" id="svOpen" style="display:none">Open analytics</button>
-        <button type="button" class="btn pri" id="svAct">Check now</button>
-        <label class="btn" for="file">Open a CSV or ZIP instead</label>
+        <button type="button" class="btn pri" id="svAct">Read from LinkedIn</button>
+        <button type="button" class="btn" id="svStop" style="display:none">Stop</button>
+        <label class="btn" id="svFile" for="file">Open a CSV or ZIP</label>
         <button type="button" class="btn" id="svSample">Preview with sample data</button>
       </div>
     </div>
@@ -224,14 +223,9 @@ body.mode-set .setv{display:flex}
     <div class="set2">
       <section class="card">
         <h2>Companies and job titles</h2>
-        <p class="note">LinkedIn's export no longer includes companies or titles. Add them in one of two ways; they are matched to your connections by profile link.</p>
-        <div><b style="font-size:14px">1. Import a file</b><p class="note">Any CSV with a LinkedIn profile URL column plus company, title or headline columns (Apollo, Clay, Sales Navigator exports and similar).</p></div>
+        <p class="note">People read from LinkedIn get their company and title from their headline (for example "Data Scientist at Amazon"). To fill gaps, import a file; it is matched to your connections by profile link.</p>
+        <div><b style="font-size:14px">Import a file</b><p class="note">Any CSV with a LinkedIn profile URL column plus company, title or headline columns (Apollo, Clay, Sales Navigator exports and similar).</p></div>
         <div class="row2"><label class="btn" for="enrFile">Import enrichment CSV</label><input type="file" id="enrFile" accept=".csv,text/csv" style="position:absolute;opacity:0;width:1px;height:1px"></div>
-        <div><b style="font-size:14px">2. Read headlines from your Connections page</b><p class="note">Opens your LinkedIn Connections page and slowly loads it, saving each person's headline (for example "Data Scientist at Amazon"). You can stop any time and continue later.</p></div>
-        <div class="warnbox">LinkedIn watches for automated browsing. This goes slowly on purpose (a few seconds per batch), but a very long run can still get your account limited. Use at your own risk; stopping and resuming over several days is safest.</div>
-        <div class="prog"><i id="rdBar"></i></div>
-        <p class="note" id="rdText">Not started.</p>
-        <div class="row2"><button type="button" class="btn pri" id="rdStart">Start reading headlines</button><button type="button" class="btn" id="rdStop">Stop</button></div>
         <p class="note" id="enrText"></p>
         <button type="button" class="btn" id="enrClear" style="align-self:flex-start">Remove added companies and titles</button>
       </section>
@@ -260,11 +254,6 @@ body.mode-set .setv{display:flex}
         <div class="rt" id="roleTpl"></div>
         <label class="note" for="mailApp">Email buttons open in</label>
         <select id="mailApp"><option value="gmail">Gmail (new tab)</option><option value="outlook">Outlook.com (new tab)</option><option value="app">My computer's mail app</option></select>
-      </section>
-      <section class="card">
-        <h2>Sync</h2>
-        <label class="chk" style="color:var(--ink)"><input type="checkbox" id="autoSync"> Check LinkedIn for a new export every week</label>
-        <p class="note">The Connections card shows how many people were added since the previous sync.</p>
       </section>
       <section class="card">
         <h2>Your data</h2>
